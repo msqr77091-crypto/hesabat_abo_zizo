@@ -1,3 +1,4 @@
+
 name: Build Hesabat APK
 
 on:
@@ -29,19 +30,22 @@ jobs:
             exit 1
           fi
           unzip -q "$ZIP_FILE" -d project
-          GRADLEW=$(find project -type f -name gradlew | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "Gradle wrapper not found in ZIP"
+          APP_GRADLE=$(find project -type f -path '*/app/build.gradle' | head -n 1)
+          if [ -z "$APP_GRADLE" ]; then
+            echo "App build.gradle not found"
             exit 1
           fi
-          PROJECT_DIR=$(dirname "$GRADLEW")
+          PROJECT_DIR=$(dirname "$(dirname "$APP_GRADLE")")
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Build APK
         working-directory: ${{ steps.extract.outputs.project_dir }}
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
